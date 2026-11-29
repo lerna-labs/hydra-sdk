@@ -29,7 +29,12 @@ opening Commit/CollectCom and no Abort.
    `utxoCostPerByte` must be `0`, as in the mainnet and offline configs, so L2
    stays value-conserved and outputs inside the head carry no minimum ada (a
    transaction that spends a token-only output and burns its token stays
-   value-conserved). Generate it from the live chain then zero those fields:
+   value-conserved). Because the head then accepts outputs below the layer 1
+   minimum ada, every output still in the head at Close must hold at least that
+   minimum (burn token-only outputs first): fanout recreates each output on layer
+   1, which rejects one below the minimum, and that output's
+   value stays in the head ([Hydra ledger parameters](https://hydra.family/head-protocol/docs/configuration#ledger-parameters)).
+   Generate it from the live chain then zero those fields:
    `cardano-cli query protocol-parameters … | jq '.txFeeFixed=0|.txFeePerByte=0|.utxoCostPerByte=0|.executionUnitPrices={priceMemory:0,priceSteps:0}'`.
 3. **L2 transactions must be ZERO-fee.** Any ADA burned to fees changes the head's
    ADA overhead and the close fails with `H65 (ChangedHeadAdaOverhead)`. Build L2
