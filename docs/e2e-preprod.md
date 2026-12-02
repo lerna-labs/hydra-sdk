@@ -23,12 +23,19 @@ opening Commit/CollectCom and no Abort.
    deposit to *mature* before incrementing it (deadline = created + 2×period).
    The default `3600s` means deposits take ~1 h to land. Set `DEPOSIT_PERIOD=120`
    (and `CONTESTATION_PERIOD=60` for fast fanout) in `.preprod.<instance>.env`.
-2. **Ledger params: real cost models + ex-unit prices, but ZERO tx fees.** The
-   `--ledger-protocol-parameters` file must have current PlutusV3 cost models and
-   real `executionUnitPrices` (else the Close validator is budgeted 0 ex-units and
-   fails) — but `txFeeFixed`/`txFeePerByte` must be `0` (so L2 stays value-
-   conserved). Generate it from the live chain then zero the fees:
-   `cardano-cli query protocol-parameters … | jq '.txFeeFixed=0|.txFeePerByte=0'`.
+2. **Ledger params: real cost models, but ZERO fees, execution prices and UTxO cost.**
+   The `--ledger-protocol-parameters` file must have current PlutusV3 cost models.
+   `txFeeFixed`, `txFeePerByte`, both `executionUnitPrices` values and
+   `utxoCostPerByte` must be `0`, as in the mainnet and offline configs, so L2
+   stays value-conserved and outputs inside the head carry no minimum ada (a
+   transaction that spends a token-only output and burns its token stays
+   value-conserved). Because the head then accepts outputs below the layer 1
+   minimum ada, every output still in the head at Close must hold at least that
+   minimum (burn token-only outputs first): fanout recreates each output on layer
+   1, which rejects one below the minimum, and that output's
+   value stays in the head ([Hydra ledger parameters](https://hydra.family/head-protocol/docs/configuration#ledger-parameters)).
+   Generate it from the live chain then zero those fields:
+   `cardano-cli query protocol-parameters … | jq '.txFeeFixed=0|.txFeePerByte=0|.utxoCostPerByte=0|.executionUnitPrices={priceMemory:0,priceSteps:0}'`.
 3. **L2 transactions must be ZERO-fee.** Any ADA burned to fees changes the head's
    ADA overhead and the close fails with `H65 (ChangedHeadAdaOverhead)`. Build L2
    txs with `setFee('0')` (MeshTxBuilder ignores `minFeeA/B=0`).
