@@ -43,7 +43,7 @@
     "@emurgo/cardano-serialization-lib-nodejs": "^15.0.3",
     "@meshsdk/core": "1.9.1",
     "@meshsdk/core-cst": "1.9.1",
-    "ws": "^8.21.0"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@types/ws": "^8.18.1"
