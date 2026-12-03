@@ -1039,8 +1039,8 @@
     "updateToConstitution": 0.75
   },
   "executionUnitPrices": {
-    "priceMemory": 0.0577,
-    "priceSteps": 7.21e-05
+    "priceMemory": 0,
+    "priceSteps": 0
   },
   "govActionDeposit": 1000000000,
   "govActionLifetime": 6,
@@ -1079,5 +1079,5 @@
   "treasuryCut": 0.2,
   "txFeeFixed": 0,
   "txFeePerByte": 0,
-  "utxoCostPerByte": 4310
+  "utxoCostPerByte": 0
 }
