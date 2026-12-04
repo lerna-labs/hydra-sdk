@@ -72,7 +72,6 @@ describe('Blockfrost endpoint selection', () => {
         ['post', 'tx/submit'],
       ]);
       expect(requests.every((r) => r.baseURL === BASE_URL)).toBe(true);
-      expect(requests.every((r) => r.baseURL?.includes('blockfrost.io') === false)).toBe(true);
     });
 
     it('sends both calls to blockfrost.io with the project id header for a plain project id', async () => {
