@@ -83,9 +83,9 @@ Print the address and request tADA from the
 cat data/preprod/instances/e2e/keys/e2e.cardano.addr
 ```
 
-Confirm it landed (a few preprod blocks, ~1–2 min):
-
-`BLOCKFROST_API_KEY` is either a project id or a full Blockfrost-compatible base URL. A base URL already carries the key, so call it directly and never send it as a header:
+Confirm it landed (a few preprod blocks, ~1–2 min). `BLOCKFROST_API_KEY` is
+either a project id or a full Blockfrost-compatible base URL. A base URL already
+carries the key, so call it directly and never send it as a header:
 
 ```bash
 KEY=$(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2)
