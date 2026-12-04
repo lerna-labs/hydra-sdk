@@ -92,24 +92,31 @@ describe('Blockfrost endpoint selection', () => {
     async function walletRequests(blockfrostValue: string) {
       vi.stubEnv('HYDRA_ADMIN_CARDANO_PK', key);
       const wallet = await getAdmin(blockfrostValue);
-      await wallet.getUtxos().catch(() => undefined);
-      await wallet.submitTx('84a0').catch(() => undefined);
+      await wallet.getUtxos();
+      await wallet.submitTx('84a0');
     }
 
-    it('wires the fetcher and submitter to the base URL', async () => {
+    it('sends the UTxO query and the submit to the base URL', async () => {
       await walletRequests(BASE_URL);
 
-      expect(requests.length).toBeGreaterThan(0);
+      expect(requests).toHaveLength(2);
+      expect(requests[0].method).toBe('get');
+      expect(requests[0].url.startsWith('addresses/')).toBe(true);
+      expect([requests[1].method, requests[1].url]).toEqual(['post', 'tx/submit']);
       expect(requests.every((r) => r.baseURL === BASE_URL)).toBe(true);
-      expect(requests.some((r) => r.url === 'tx/submit')).toBe(true);
     });
 
-    it('wires the fetcher and submitter to blockfrost.io for a plain project id', async () => {
+    it('sends the UTxO query and the submit to blockfrost.io for a plain project id', async () => {
       await walletRequests(PROJECT_ID);
 
-      expect(requests.length).toBeGreaterThan(0);
-      expect(requests.every((r) => r.baseURL === 'https://cardano-preprod.blockfrost.io/api/v0')).toBe(true);
-      expect(requests.every((r) => r.headers?.project_id === PROJECT_ID)).toBe(true);
+      expect(requests).toHaveLength(2);
+      expect(requests[0].method).toBe('get');
+      expect(requests[0].url.startsWith('addresses/')).toBe(true);
+      expect([requests[1].method, requests[1].url]).toEqual(['post', 'tx/submit']);
+      for (const r of requests) {
+        expect(r.baseURL).toBe('https://cardano-preprod.blockfrost.io/api/v0');
+        expect(r.headers).toEqual({ project_id: PROJECT_ID });
+      }
     });
   });
 });
