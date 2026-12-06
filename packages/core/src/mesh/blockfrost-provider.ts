@@ -16,15 +16,9 @@ const KNOWN_KEY_FORMATS: { provider: string; key: RegExp; host: RegExp }[] = [
 ];
 
 /** Throw when the key's format belongs to a known provider and the URL's host is not that provider's. */
-function assertKeyMatchesHost(apiKey: string, apiUrl: string): void {
+function assertKeyMatchesHost(apiKey: string, hostname: string): void {
   const entry = KNOWN_KEY_FORMATS.find((e) => e.key.test(apiKey.trim()));
   if (!entry) return;
-  let hostname: string;
-  try {
-    hostname = new URL(apiUrl.trim()).hostname.toLowerCase();
-  } catch {
-    return;
-  }
   if (!entry.host.test(hostname)) {
     throw new Error(
       `BLOCKFROST_API_KEY has the format of a ${entry.provider} key, but the host of BLOCKFROST_API_URL is not ${entry.provider}'s; refusing to send the key there`,
@@ -32,12 +26,26 @@ function assertKeyMatchesHost(apiKey: string, apiUrl: string): void {
   }
 }
 
-/** Strip trailing slashes and any `/api/v0`, then append exactly one `/api/v0`. */
-function normalizeApiUrl(url: string): string {
-  let base = url.trim();
-  while (base.endsWith('/')) base = base.slice(0, -1);
-  if (base.endsWith('/api/v0')) base = base.slice(0, -'/api/v0'.length);
-  return `${base}/api/v0`;
+/** Parse the URL once; only http and https are accepted, and the message never echoes the value. */
+function parseApiUrl(apiUrl: string): URL {
+  let url: URL;
+  try {
+    url = new URL(apiUrl.trim());
+  } catch {
+    throw new Error('BLOCKFROST_API_URL must be an absolute http:// or https:// URL');
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('BLOCKFROST_API_URL must be an absolute http:// or https:// URL');
+  }
+  return url;
+}
+
+/** Origin plus the path with trailing slashes and any `/api/v0` removed, then exactly one `/api/v0`. */
+function normalizeApiUrl(url: URL): string {
+  let path = url.pathname;
+  while (path.endsWith('/')) path = path.slice(0, -1);
+  if (path.endsWith('/api/v0')) path = path.slice(0, -'/api/v0'.length);
+  return `${url.origin}${path}/api/v0`;
 }
 
 /**
@@ -61,15 +69,17 @@ export function createBlockfrostProvider(options: BlockfrostProviderOptions = {}
     return new BlockfrostProvider(apiKey);
   }
 
+  const parsedUrl = parseApiUrl(apiUrl);
+
   if (apiKey && /^https?:\/\//i.test(apiKey.trim())) {
     throw new Error(
       'BLOCKFROST_API_KEY must hold only the key when BLOCKFROST_API_URL is set, not a base URL (it would be sent to that host as the project_id header)',
     );
   }
 
-  if (apiKey) assertKeyMatchesHost(apiKey, apiUrl);
+  if (apiKey) assertKeyMatchesHost(apiKey, parsedUrl.hostname);
 
-  const provider = new BlockfrostProvider(normalizeApiUrl(apiUrl));
+  const provider = new BlockfrostProvider(normalizeApiUrl(parsedUrl));
   if (apiKey) {
     // Mesh 1.9.1 (@meshsdk/provider 1.9.0-beta.101) builds a URL-based client with no headers and keeps it
     // in the private `_axiosInstance`; every request goes through it. Re-check this on a Mesh upgrade.

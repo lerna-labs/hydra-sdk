@@ -102,7 +102,33 @@ describe('createBlockfrostProvider with a URL', () => {
 
   it.each(KNOWN_KEYS)('allows a %s key against its own host', (_n, key, own) => {
     expect(() => createBlockfrostProvider({ apiUrl: own, apiKey: key })).not.toThrow();
-    expect(() => createBlockfrostProvider({ apiUrl: `${own.toUpperCase()}/api/v0/`, apiKey: key })).not.toThrow();
+  });
+
+  it('lower-cases the scheme and host of the URL it is given', () => {
+    const provider = createBlockfrostProvider({
+      apiUrl: 'HTTPS://PREPROD.INSIGHT.IAGON.COM/api/v0/',
+      apiKey: 'iagi_abc123',
+    });
+    const client = (provider as unknown as { _axiosInstance: { defaults: { baseURL?: string } } })._axiosInstance;
+
+    expect(client.defaults.baseURL).toBe('https://preprod.insight.iagon.com/api/v0');
+  });
+
+  it.each([
+    'preprod.insight.iagon.com',
+    'ftp://preprod.insight.iagon.com',
+    '//preprod.insight.iagon.com',
+    'not a url',
+  ])('refuses a URL that is not absolute http or https, with no request', (url) => {
+    let message = '';
+    try {
+      createBlockfrostProvider({ apiUrl: url, apiKey: 'k' });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toMatch(/BLOCKFROST_API_URL/);
+    expect(message).not.toContain(url);
+    expect(seen).toHaveLength(0);
   });
 
   it('allows a key of an unknown format against any host', async () => {

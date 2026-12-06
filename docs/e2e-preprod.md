@@ -94,6 +94,7 @@ KEY=$(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2)
 URL=$(grep -E '^BLOCKFROST_API_URL=' .preprod.env | cut -d= -f2)
 ADDR=$(cat data/preprod/instances/e2e/keys/e2e.cardano.addr)
 if [ -n "$URL" ]; then
+  case "$KEY" in http*) echo "BLOCKFROST_API_KEY must hold only the key when BLOCKFROST_API_URL is set" >&2; exit 1 ;; esac
   URL=${URL%/}; URL=${URL%/api/v0}
   curl -s -H "project_id: $KEY" "$URL/api/v0/addresses/$ADDR/utxos" | jq
 else
