@@ -121,6 +121,7 @@ amount at risk, split off a small UTxO first (the rest stays as change on L1):
 SPLIT_LOVELACE=10000000 \
 HYDRA_ADMIN_KEY_FILE=data/preprod/instances/e2e/keys/e2e.cardano.sk \
 HYDRA_NETWORK=0 BLOCKFROST_API_KEY=$(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2) \
+BLOCKFROST_API_URL=$(grep -E '^BLOCKFROST_API_URL=' .preprod.env | cut -d= -f2) \
 npx tsx scripts/fund-split.ts
 ```
 
@@ -139,6 +140,7 @@ HYDRA_WS_URL=ws://localhost:4102 \
 HYDRA_ADMIN_KEY_FILE=data/preprod/instances/e2e/keys/e2e.cardano.sk \
 HYDRA_NETWORK=0 \
 BLOCKFROST_API_KEY=$(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2) \
+BLOCKFROST_API_URL=$(grep -E '^BLOCKFROST_API_URL=' .preprod.env | cut -d= -f2) \
 npx tsx scripts/e2e-preprod.ts
 ```
 
