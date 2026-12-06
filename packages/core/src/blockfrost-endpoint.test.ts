@@ -2,7 +2,13 @@ import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Real Mesh BlockfrostProvider with its axios client replaced, so no request leaves the process.
-const requests: { baseURL?: string; headers?: Record<string, string>; method: string; url: string }[] = [];
+const requests: {
+  commonHeaders?: Record<string, string>;
+  baseURL?: string;
+  headers?: Record<string, string>;
+  method: string;
+  url: string;
+}[] = [];
 
 const utxoOutput = {
   address: 'addr_test1qz',
@@ -16,9 +22,17 @@ const utxoOutput = {
 beforeEach(() => {
   requests.length = 0;
   vi.spyOn(axios, 'create').mockImplementation((config) => {
+    const defaultsRef = { headers: { common: {} as Record<string, string> } };
     const record = (method: string, url: string) =>
-      requests.push({ baseURL: config?.baseURL, headers: config?.headers as Record<string, string>, method, url });
+      requests.push({
+        baseURL: config?.baseURL,
+        headers: config?.headers as Record<string, string>,
+        commonHeaders: defaultsRef.headers.common,
+        method,
+        url,
+      });
     return {
+      defaults: defaultsRef,
       get: async (url: string) => {
         record('get', url);
         return { status: 200, data: { outputs: [utxoOutput] } };
@@ -63,6 +77,30 @@ async function layer1Calls(key: string) {
 }
 
 describe('Blockfrost endpoint selection', () => {
+  describe('BLOCKFROST_API_URL', () => {
+    const URL_BASE = 'https://preprod.insight.example/api/v0';
+
+    it('Wrangler sends layer 1 calls to the URL with the project_id header', async () => {
+      vi.stubEnv('BLOCKFROST_API_URL', 'https://preprod.insight.example');
+      await layer1Calls('insight-key');
+
+      expect(requests).toHaveLength(2);
+      for (const r of requests) {
+        expect(r.baseURL).toBe(URL_BASE);
+        expect(r.commonHeaders).toEqual({ project_id: 'insight-key' });
+      }
+    });
+
+    it('getAdmin accepts the URL as a second argument', async () => {
+      vi.stubEnv('HYDRA_ADMIN_CARDANO_PK', `5820${'11'.repeat(32)}`);
+      const wallet = await getAdmin('insight-key', URL_BASE);
+      await wallet.getUtxos();
+
+      expect(requests[0].baseURL).toBe(URL_BASE);
+      expect(requests[0].commonHeaders).toEqual({ project_id: 'insight-key' });
+    });
+  });
+
   describe('Wrangler', () => {
     it('sends the UTxO lookup and the submit to the base URL when BLOCKFROST_API_KEY is one', async () => {
       await layer1Calls(BASE_URL);
