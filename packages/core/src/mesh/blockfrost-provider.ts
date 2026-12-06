@@ -10,10 +10,10 @@ export interface BlockfrostProviderOptions {
 
 /** Strip trailing slashes and any `/api/v0`, then append exactly one `/api/v0`. */
 function normalizeApiUrl(url: string): string {
-  return `${url
-    .trim()
-    .replace(/\/+$/, '')
-    .replace(/\/api\/v0$/, '')}/api/v0`;
+  let base = url.trim();
+  while (base.endsWith('/')) base = base.slice(0, -1);
+  if (base.endsWith('/api/v0')) base = base.slice(0, -'/api/v0'.length);
+  return `${base}/api/v0`;
 }
 
 /**
