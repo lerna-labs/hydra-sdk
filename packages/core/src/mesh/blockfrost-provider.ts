@@ -22,6 +22,7 @@ function normalizeApiUrl(url: string): string {
  * - URL set (`apiUrl` or `BLOCKFROST_API_URL`): requests go to that URL, normalised to end in `/api/v0`,
  *   with a `project_id` header when a key is set. A URL with no key is allowed.
  * - URL unset: `new BlockfrostProvider(apiKey)`, where the key is a project ID or a full base URL sent as given.
+ * - URL set and the key itself a base URL: throws, so a key carried in a host is never sent to another host.
  * - Neither set: throws, naming both variables.
  */
 export function createBlockfrostProvider(options: BlockfrostProviderOptions = {}): BlockfrostProvider {
@@ -33,6 +34,12 @@ export function createBlockfrostProvider(options: BlockfrostProviderOptions = {}
       throw new Error('Missing required environment variable: BLOCKFROST_API_KEY (or BLOCKFROST_API_URL)');
     }
     return new BlockfrostProvider(apiKey);
+  }
+
+  if (apiKey && /^https?:\/\//i.test(apiKey.trim())) {
+    throw new Error(
+      'BLOCKFROST_API_KEY must hold only the key when BLOCKFROST_API_URL is set, not a base URL (it would be sent to that host as the project_id header)',
+    );
   }
 
   const provider = new BlockfrostProvider(normalizeApiUrl(apiUrl));

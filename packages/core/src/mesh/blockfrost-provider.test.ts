@@ -60,6 +60,25 @@ describe('createBlockfrostProvider with a URL', () => {
     expect(seen[0].projectId).toBeUndefined();
   });
 
+  it('refuses a key that is a base URL, from options or the environment, and sends nothing', async () => {
+    const urlKey = `${base}/api/v0`;
+    expect(() => createBlockfrostProvider({ apiUrl: base, apiKey: urlKey })).toThrow(
+      /BLOCKFROST_API_KEY.*BLOCKFROST_API_URL/,
+    );
+    expect(() => createBlockfrostProvider({ apiUrl: base, apiKey: ` HTTPS://x.example/k` })).toThrow();
+
+    vi.stubEnv('BLOCKFROST_API_URL', base);
+    vi.stubEnv('BLOCKFROST_API_KEY', urlKey);
+    let message = '';
+    try {
+      createBlockfrostProvider();
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).not.toContain(base);
+    expect(seen).toHaveLength(0);
+  });
+
   it.each([
     ['no suffix', ''],
     ['the suffix', '/api/v0'],
