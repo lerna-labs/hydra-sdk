@@ -52,7 +52,7 @@ opening Commit/CollectCom and no Abort.
 | Docker + the repo `.env` pinning `HYDRA_IMAGE=…:2.2.0` | already set |
 | `cardano-node-preprod` running and **synced to tip** | `make cardano-start`, then `make NETWORK=preprod cardano-status` → `syncProgress: 100.00` |
 | `jq`, Node ≥18, `npm ci` done | — |
-| A `BLOCKFROST_API_KEY` for preprod | in `.preprod.env` |
+| A `BLOCKFROST_API_KEY` for preprod | in `.preprod.env`; optionally `BLOCKFROST_API_URL` for a Blockfrost-compatible API that wants the key in the `project_id` header |
 | Single `libsodium-wrappers-sumo` (host MeshSDK signing) | enforced via `overrides` in root `package.json` (see note) |
 
 > **Why the libsodium override.** MeshSDK pulls multiple `@meshsdk/core-cst`

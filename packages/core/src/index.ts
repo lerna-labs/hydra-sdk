@@ -21,6 +21,8 @@ export type { ParsedUtxo, UtxoQueryOptions } from './hydra/utxo.js';
 export { getUtxoSet, queryUtxoByAddress } from './hydra/utxo.js';
 export type { IpfsClient, IpfsConfig, PinResult } from './ipfs/ipfs.js';
 export { createIpfsClient } from './ipfs/ipfs.js';
+export type { BlockfrostProviderOptions } from './mesh/blockfrost-provider.js';
+export { createBlockfrostProvider } from './mesh/blockfrost-provider.js';
 export { getAdmin } from './mesh/get-admin.js';
 export { createMultisigAddress, createNativeScript } from './mesh/native-script.js';
 export { submitTx } from './tx3/submit-tx.js';

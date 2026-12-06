@@ -1,0 +1,5 @@
+---
+"@lerna-labs/hydra-sdk": minor
+---
+
+Add `createBlockfrostProvider`, and an optional `BLOCKFROST_API_URL` read by `Wrangler`. When it is set, layer 1 calls go to that URL, with or without `/api/v0`, carrying `BLOCKFROST_API_KEY` in the `project_id` header, as Iagon Insight requires. `getAdmin` takes the URL as an optional second argument. With the URL unset, both current forms of `BLOCKFROST_API_KEY` behave as before.

@@ -1,0 +1,48 @@
+import { BlockfrostProvider } from '@meshsdk/core';
+
+/** Explicit values for {@link createBlockfrostProvider}; each falls back to its environment variable when omitted. */
+export interface BlockfrostProviderOptions {
+  /** Base URL of a Blockfrost-compatible API, with or without `/api/v0`. Defaults to `BLOCKFROST_API_URL`. */
+  apiUrl?: string;
+  /** Project ID, or the key sent in the `project_id` header when a URL is set. Defaults to `BLOCKFROST_API_KEY`. */
+  apiKey?: string;
+}
+
+/** Strip trailing slashes and any `/api/v0`, then append exactly one `/api/v0`. */
+function normalizeApiUrl(url: string): string {
+  return `${url
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/api\/v0$/, '')}/api/v0`;
+}
+
+/**
+ * Build the Mesh `BlockfrostProvider` for layer 1 queries and submits.
+ *
+ * - URL set (`apiUrl` or `BLOCKFROST_API_URL`): requests go to that URL, normalised to end in `/api/v0`,
+ *   with a `project_id` header when a key is set. A URL with no key is allowed.
+ * - URL unset: `new BlockfrostProvider(apiKey)`, where the key is a project ID or a full base URL sent as given.
+ * - Neither set: throws, naming both variables.
+ */
+export function createBlockfrostProvider(options: BlockfrostProviderOptions = {}): BlockfrostProvider {
+  const apiUrl = options.apiUrl || process.env.BLOCKFROST_API_URL;
+  const apiKey = options.apiKey || process.env.BLOCKFROST_API_KEY;
+
+  if (!apiUrl) {
+    if (!apiKey) {
+      throw new Error('Missing required environment variable: BLOCKFROST_API_KEY (or BLOCKFROST_API_URL)');
+    }
+    return new BlockfrostProvider(apiKey);
+  }
+
+  const provider = new BlockfrostProvider(normalizeApiUrl(apiUrl));
+  if (apiKey) {
+    // Mesh 1.9.1 (@meshsdk/provider 1.9.0-beta.101) builds a URL-based client with no headers and keeps it
+    // in the private `_axiosInstance`; every request goes through it. Re-check this on a Mesh upgrade.
+    const client = (
+      provider as unknown as { _axiosInstance: { defaults: { headers: { common: Record<string, string> } } } }
+    )._axiosInstance;
+    client.defaults.headers.common.project_id = apiKey;
+  }
+  return provider;
+}
