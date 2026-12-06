@@ -15,7 +15,9 @@ import { createBlockfrostProvider } from './blockfrost-provider.js';
  *   the Hydra head, querying UTxOs, submitting commit transactions).
  * @param blockfrostApiUrl - Optional base URL of a Blockfrost-compatible endpoint (with or without `/api/v0`).
  *   When set, requests go to it with `blockfrostProjectId` sent as the `project_id` header; the key may be
- *   omitted. Falls back to `BLOCKFROST_API_URL`. Not needed for the single-argument form.
+ *   omitted. When `blockfrostProjectId` is passed without a URL, `BLOCKFROST_API_URL` is used if set; with no
+ *   arguments no Blockfrost provider is built, whatever the environment holds. `getAdmin(undefined, url)` sends
+ *   `BLOCKFROST_API_KEY` from the environment as the header when it is set.
  * @returns An initialized MeshWallet ready for signing transactions.
  * @throws If no signing key is available or the wallet fails to initialize.
  */
