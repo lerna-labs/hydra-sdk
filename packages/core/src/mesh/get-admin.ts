@@ -8,7 +8,8 @@ import { optionalEnv } from '../config.js';
  * Reads the Cardano signing key from `HYDRA_ADMIN_KEY_FILE` (preferred)
  * or falls back to `HYDRA_ADMIN_CARDANO_PK`. Network is selected via `HYDRA_NETWORK`.
  *
- * @param blockfrostProjectId - Optional Blockfrost project ID. When provided, the wallet
+ * @param blockfrostProjectId - Optional Blockfrost project ID, or the full base URL of a
+ *   Blockfrost-compatible endpoint (a value starting with `http`). When provided, the wallet
  *   is configured with a Blockfrost fetcher and submitter for L1 operations (e.g. preparing
  *   the Hydra head, querying UTxOs, submitting commit transactions).
  * @returns An initialized MeshWallet ready for signing transactions.
