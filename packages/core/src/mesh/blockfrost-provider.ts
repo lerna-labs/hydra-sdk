@@ -8,6 +8,30 @@ export interface BlockfrostProviderOptions {
   apiKey?: string;
 }
 
+/** Key formats that belong to one provider, and the hosts that provider serves from. A key matching none is allowed anywhere. */
+const KNOWN_KEY_FORMATS: { provider: string; key: RegExp; host: RegExp }[] = [
+  { provider: 'Blockfrost', key: /^(mainnet|preprod|preview)[0-9A-Za-z]{32}$/, host: /^(.+\.)?blockfrost\.io$/ },
+  { provider: 'Iagon Insight', key: /^iagi_/, host: /^(.+\.)?insight\.iagon\.com$/ },
+  { provider: 'Nexus', key: /^nxs_/, host: /^nexus\.gerowallet\.io$/ },
+];
+
+/** Throw when the key's format belongs to a known provider and the URL's host is not that provider's. */
+function assertKeyMatchesHost(apiKey: string, apiUrl: string): void {
+  const entry = KNOWN_KEY_FORMATS.find((e) => e.key.test(apiKey.trim()));
+  if (!entry) return;
+  let hostname: string;
+  try {
+    hostname = new URL(apiUrl.trim()).hostname.toLowerCase();
+  } catch {
+    return;
+  }
+  if (!entry.host.test(hostname)) {
+    throw new Error(
+      `BLOCKFROST_API_KEY has the format of a ${entry.provider} key, but the host of BLOCKFROST_API_URL is not ${entry.provider}'s; refusing to send the key there`,
+    );
+  }
+}
+
 /** Strip trailing slashes and any `/api/v0`, then append exactly one `/api/v0`. */
 function normalizeApiUrl(url: string): string {
   let base = url.trim();
@@ -23,6 +47,7 @@ function normalizeApiUrl(url: string): string {
  *   with a `project_id` header when a key is set. A URL with no key is allowed.
  * - URL unset: `new BlockfrostProvider(apiKey)`, where the key is a project ID or a full base URL sent as given.
  * - URL set and the key itself a base URL: throws, so a key carried in a host is never sent to another host.
+ * - URL set and the key in a known provider's format (Blockfrost, Iagon Insight, Nexus) but the URL on another host: throws.
  * - Neither set: throws, naming both variables.
  */
 export function createBlockfrostProvider(options: BlockfrostProviderOptions = {}): BlockfrostProvider {
@@ -41,6 +66,8 @@ export function createBlockfrostProvider(options: BlockfrostProviderOptions = {}
       'BLOCKFROST_API_KEY must hold only the key when BLOCKFROST_API_URL is set, not a base URL (it would be sent to that host as the project_id header)',
     );
   }
+
+  if (apiKey) assertKeyMatchesHost(apiKey, apiUrl);
 
   const provider = new BlockfrostProvider(normalizeApiUrl(apiUrl));
   if (apiKey) {

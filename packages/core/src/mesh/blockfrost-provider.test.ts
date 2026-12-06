@@ -79,6 +79,38 @@ describe('createBlockfrostProvider with a URL', () => {
     expect(seen).toHaveLength(0);
   });
 
+  const BF_KEY = `preprod${'a1'.repeat(16)}`;
+  const KNOWN_KEYS: [string, string, string, string][] = [
+    ['Blockfrost', BF_KEY, 'https://cardano-preprod.blockfrost.io', 'https://preprod.insight.iagon.com'],
+    ['Iagon Insight', 'iagi_abc123', 'https://preprod.insight.iagon.com', 'https://cardano-preprod.blockfrost.io'],
+    ['Nexus', 'nxs_abc123', 'https://nexus.gerowallet.io', 'https://preprod.insight.iagon.com'],
+  ];
+
+  it.each(KNOWN_KEYS)("refuses a %s key sent to another provider's host, with no request", (_n, key, _own, other) => {
+    let message = '';
+    try {
+      createBlockfrostProvider({ apiUrl: other, apiKey: key });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toMatch(/BLOCKFROST_API_KEY.*BLOCKFROST_API_URL/);
+    expect(message).not.toContain(key);
+    expect(message).not.toContain(other);
+    expect(() => createBlockfrostProvider({ apiUrl: `${base}`, apiKey: key })).toThrow();
+    expect(seen).toHaveLength(0);
+  });
+
+  it.each(KNOWN_KEYS)('allows a %s key against its own host', (_n, key, own) => {
+    expect(() => createBlockfrostProvider({ apiUrl: own, apiKey: key })).not.toThrow();
+    expect(() => createBlockfrostProvider({ apiUrl: `${own.toUpperCase()}/api/v0/`, apiKey: key })).not.toThrow();
+  });
+
+  it('allows a key of an unknown format against any host', async () => {
+    await createBlockfrostProvider({ apiUrl: base, apiKey: 'some-new-provider-key' }).fetchAddressUTxOs('addr_test1qz');
+
+    expect(seen[0].projectId).toBe('some-new-provider-key');
+  });
+
   it.each([
     ['no suffix', ''],
     ['the suffix', '/api/v0'],
