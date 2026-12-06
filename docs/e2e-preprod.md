@@ -85,15 +85,23 @@ cat data/preprod/instances/e2e/keys/e2e.cardano.addr
 
 Confirm it landed (a few preprod blocks, ~1–2 min). `BLOCKFROST_API_KEY` is
 either a project id or a full Blockfrost-compatible base URL. A base URL already
-carries the key, so call it directly and never send it as a header:
+carries the key, so call it directly and never send it as a header. When
+`BLOCKFROST_API_URL` is set, the check queries that URL with the key in the
+`project_id` header:
 
 ```bash
 KEY=$(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2)
+URL=$(grep -E '^BLOCKFROST_API_URL=' .preprod.env | cut -d= -f2)
 ADDR=$(cat data/preprod/instances/e2e/keys/e2e.cardano.addr)
-case "$KEY" in
-  http*) curl -s "${KEY%/}/addresses/$ADDR/utxos" | jq ;;
-  *) curl -s -H "project_id: $KEY" "https://cardano-preprod.blockfrost.io/api/v0/addresses/$ADDR/utxos" | jq ;;
-esac
+if [ -n "$URL" ]; then
+  URL=${URL%/}; URL=${URL%/api/v0}
+  curl -s -H "project_id: $KEY" "$URL/api/v0/addresses/$ADDR/utxos" | jq
+else
+  case "$KEY" in
+    http*) curl -s "${KEY%/}/addresses/$ADDR/utxos" | jq ;;
+    *) curl -s -H "project_id: $KEY" "https://cardano-preprod.blockfrost.io/api/v0/addresses/$ADDR/utxos" | jq ;;
+  esac
+fi
 ```
 
 ## Step 3 — Start the hydra-node ✅
