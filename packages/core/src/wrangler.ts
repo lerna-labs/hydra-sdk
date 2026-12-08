@@ -1,10 +1,11 @@
-import { BlockfrostProvider } from '@meshsdk/core';
+import type { BlockfrostProvider } from '@meshsdk/core';
 import { requireEnv } from './config.js';
 import { HydraHttpClient } from './hydra/hydra-http-client.js';
 import type { HydraMonitor } from './hydra/hydra-monitor.js';
 import { HydraWebSocket } from './hydra/hydra-websocket.js';
 import type { HeadStatus, HydraStatus, HydraTransaction, HydraWsMessage } from './hydra/types.js';
 import { toHydraUTxO } from './hydra/utxo-conversion.js';
+import { createBlockfrostProvider } from './mesh/blockfrost-provider.js';
 
 const HYDRA_TO_HEAD_STATUS: Record<HydraStatus, HeadStatus> = {
   IDLE: 'Idle',
@@ -73,9 +74,9 @@ export class Wrangler {
     }
   }
 
-  /** Built on first layer 1 use so layer 2 callers do not need `BLOCKFROST_API_KEY`. */
+  /** Built on first layer 1 use so layer 2 callers need neither `BLOCKFROST_API_URL` nor `BLOCKFROST_API_KEY`. */
   private get blockfrost(): BlockfrostProvider {
-    this.blockfrostProvider ??= new BlockfrostProvider(requireEnv('BLOCKFROST_API_KEY'));
+    this.blockfrostProvider ??= createBlockfrostProvider();
     return this.blockfrostProvider;
   }
 

@@ -52,7 +52,7 @@ opening Commit/CollectCom and no Abort.
 | Docker + the repo `.env` pinning `HYDRA_IMAGE=…:2.2.0` | already set |
 | `cardano-node-preprod` running and **synced to tip** | `make cardano-start`, then `make NETWORK=preprod cardano-status` → `syncProgress: 100.00` |
 | `jq`, Node ≥18, `npm ci` done | — |
-| A `BLOCKFROST_API_KEY` for preprod | in `.preprod.env` |
+| A `BLOCKFROST_API_KEY` for preprod | in `.preprod.env`; optionally `BLOCKFROST_API_URL` for a Blockfrost-compatible API that wants the key in the `project_id` header |
 | Single `libsodium-wrappers-sumo` (host MeshSDK signing) | enforced via `overrides` in root `package.json` (see note) |
 
 > **Why the libsodium override.** MeshSDK pulls multiple `@meshsdk/core-cst`
@@ -85,15 +85,28 @@ cat data/preprod/instances/e2e/keys/e2e.cardano.addr
 
 Confirm it landed (a few preprod blocks, ~1–2 min). `BLOCKFROST_API_KEY` is
 either a project id or a full Blockfrost-compatible base URL. A base URL already
-carries the key, so call it directly and never send it as a header:
+carries the key, so call it directly and never send it as a header. When
+`BLOCKFROST_API_URL` is set, the check queries that URL with the key in the
+`project_id` header:
 
 ```bash
 KEY=$(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2)
+URL=$(grep -E '^BLOCKFROST_API_URL=' .preprod.env | cut -d= -f2)
 ADDR=$(cat data/preprod/instances/e2e/keys/e2e.cardano.addr)
-case "$KEY" in
-  http*) curl -s "${KEY%/}/addresses/$ADDR/utxos" | jq ;;
-  *) curl -s -H "project_id: $KEY" "https://cardano-preprod.blockfrost.io/api/v0/addresses/$ADDR/utxos" | jq ;;
-esac
+if [ -n "$URL" ]; then
+  case "$KEY" in
+    http*) echo "BLOCKFROST_API_KEY must hold only the key when BLOCKFROST_API_URL is set" >&2 ;;
+    *)
+      URL=${URL%/}; URL=${URL%/api/v0}
+      curl -s -H "project_id: $KEY" "$URL/api/v0/addresses/$ADDR/utxos" | jq
+      ;;
+  esac
+else
+  case "$KEY" in
+    http*) curl -s "${KEY%/}/addresses/$ADDR/utxos" | jq ;;
+    *) curl -s -H "project_id: $KEY" "https://cardano-preprod.blockfrost.io/api/v0/addresses/$ADDR/utxos" | jq ;;
+  esac
+fi
 ```
 
 ## Step 3 — Start the hydra-node ✅
@@ -121,6 +134,7 @@ amount at risk, split off a small UTxO first (the rest stays as change on L1):
 SPLIT_LOVELACE=10000000 \
 HYDRA_ADMIN_KEY_FILE=data/preprod/instances/e2e/keys/e2e.cardano.sk \
 HYDRA_NETWORK=0 BLOCKFROST_API_KEY=$(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2) \
+BLOCKFROST_API_URL=$(grep -E '^BLOCKFROST_API_URL=' .preprod.env | cut -d= -f2) \
 npx tsx scripts/fund-split.ts
 ```
 
@@ -139,6 +153,7 @@ HYDRA_WS_URL=ws://localhost:4102 \
 HYDRA_ADMIN_KEY_FILE=data/preprod/instances/e2e/keys/e2e.cardano.sk \
 HYDRA_NETWORK=0 \
 BLOCKFROST_API_KEY=$(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2) \
+BLOCKFROST_API_URL=$(grep -E '^BLOCKFROST_API_URL=' .preprod.env | cut -d= -f2) \
 npx tsx scripts/e2e-preprod.ts
 ```
 
