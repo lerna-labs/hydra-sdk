@@ -23,12 +23,19 @@ opening Commit/CollectCom and no Abort.
    deposit to *mature* before incrementing it (deadline = created + 2×period).
    The default `3600s` means deposits take ~1 h to land. Set `DEPOSIT_PERIOD=120`
    (and `CONTESTATION_PERIOD=60` for fast fanout) in `.preprod.<instance>.env`.
-2. **Ledger params: real cost models + ex-unit prices, but ZERO tx fees.** The
-   `--ledger-protocol-parameters` file must have current PlutusV3 cost models and
-   real `executionUnitPrices` (else the Close validator is budgeted 0 ex-units and
-   fails) — but `txFeeFixed`/`txFeePerByte` must be `0` (so L2 stays value-
-   conserved). Generate it from the live chain then zero the fees:
-   `cardano-cli query protocol-parameters … | jq '.txFeeFixed=0|.txFeePerByte=0'`.
+2. **Ledger params: real cost models, but ZERO fees, execution prices and UTxO cost.**
+   The `--ledger-protocol-parameters` file must have current PlutusV3 cost models.
+   `txFeeFixed`, `txFeePerByte`, both `executionUnitPrices` values and
+   `utxoCostPerByte` must be `0`, as in the mainnet and offline configs, so L2
+   stays value-conserved and outputs inside the head carry no minimum ada (a
+   transaction that spends a token-only output and burns its token stays
+   value-conserved). Because the head then accepts outputs below the layer 1
+   minimum ada, every output still in the head at Close must hold at least that
+   minimum (burn token-only outputs first): fanout recreates each output on layer
+   1, which rejects one below the minimum, and that output's
+   value stays in the head ([Hydra ledger parameters](https://hydra.family/head-protocol/docs/configuration#ledger-parameters)).
+   Generate it from the live chain then zero those fields:
+   `cardano-cli query protocol-parameters … | jq '.txFeeFixed=0|.txFeePerByte=0|.utxoCostPerByte=0|.executionUnitPrices={priceMemory:0,priceSteps:0}'`.
 3. **L2 transactions must be ZERO-fee.** Any ADA burned to fees changes the head's
    ADA overhead and the close fails with `H65 (ChangedHeadAdaOverhead)`. Build L2
    txs with `setFee('0')` (MeshTxBuilder ignores `minFeeA/B=0`).
@@ -45,7 +52,7 @@ opening Commit/CollectCom and no Abort.
 | Docker + the repo `.env` pinning `HYDRA_IMAGE=…:2.2.0` | already set |
 | `cardano-node-preprod` running and **synced to tip** | `make cardano-start`, then `make NETWORK=preprod cardano-status` → `syncProgress: 100.00` |
 | `jq`, Node ≥18, `npm ci` done | — |
-| A `BLOCKFROST_API_KEY` for preprod | in `.preprod.env` |
+| A `BLOCKFROST_API_KEY` for preprod | in `.preprod.env`; optionally `BLOCKFROST_API_URL` for a Blockfrost-compatible API that wants the key in the `project_id` header |
 | Single `libsodium-wrappers-sumo` (host MeshSDK signing) | enforced via `overrides` in root `package.json` (see note) |
 
 > **Why the libsodium override.** MeshSDK pulls multiple `@meshsdk/core-cst`
@@ -76,11 +83,30 @@ Print the address and request tADA from the
 cat data/preprod/instances/e2e/keys/e2e.cardano.addr
 ```
 
-Confirm it landed (a few preprod blocks, ~1–2 min):
+Confirm it landed (a few preprod blocks, ~1–2 min). `BLOCKFROST_API_KEY` is
+either a project id or a full Blockfrost-compatible base URL. A base URL already
+carries the key, so call it directly and never send it as a header. When
+`BLOCKFROST_API_URL` is set, the check queries that URL with the key in the
+`project_id` header:
 
 ```bash
-curl -s -H "project_id: $(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2)" \
-  "https://cardano-preprod.blockfrost.io/api/v0/addresses/$(cat data/preprod/instances/e2e/keys/e2e.cardano.addr)/utxos" | jq
+KEY=$(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2)
+URL=$(grep -E '^BLOCKFROST_API_URL=' .preprod.env | cut -d= -f2)
+ADDR=$(cat data/preprod/instances/e2e/keys/e2e.cardano.addr)
+if [ -n "$URL" ]; then
+  case "$KEY" in
+    http*) echo "BLOCKFROST_API_KEY must hold only the key when BLOCKFROST_API_URL is set" >&2 ;;
+    *)
+      URL=${URL%/}; URL=${URL%/api/v0}
+      curl -s -H "project_id: $KEY" "$URL/api/v0/addresses/$ADDR/utxos" | jq
+      ;;
+  esac
+else
+  case "$KEY" in
+    http*) curl -s "${KEY%/}/addresses/$ADDR/utxos" | jq ;;
+    *) curl -s -H "project_id: $KEY" "https://cardano-preprod.blockfrost.io/api/v0/addresses/$ADDR/utxos" | jq ;;
+  esac
+fi
 ```
 
 ## Step 3 — Start the hydra-node ✅
@@ -108,6 +134,7 @@ amount at risk, split off a small UTxO first (the rest stays as change on L1):
 SPLIT_LOVELACE=10000000 \
 HYDRA_ADMIN_KEY_FILE=data/preprod/instances/e2e/keys/e2e.cardano.sk \
 HYDRA_NETWORK=0 BLOCKFROST_API_KEY=$(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2) \
+BLOCKFROST_API_URL=$(grep -E '^BLOCKFROST_API_URL=' .preprod.env | cut -d= -f2) \
 npx tsx scripts/fund-split.ts
 ```
 
@@ -126,6 +153,7 @@ HYDRA_WS_URL=ws://localhost:4102 \
 HYDRA_ADMIN_KEY_FILE=data/preprod/instances/e2e/keys/e2e.cardano.sk \
 HYDRA_NETWORK=0 \
 BLOCKFROST_API_KEY=$(grep -E '^BLOCKFROST_API_KEY=' .preprod.env | cut -d= -f2) \
+BLOCKFROST_API_URL=$(grep -E '^BLOCKFROST_API_URL=' .preprod.env | cut -d= -f2) \
 npx tsx scripts/e2e-preprod.ts
 ```
 
