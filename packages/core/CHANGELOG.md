@@ -1,5 +1,19 @@
 # @lerna-labs/hydra-sdk
 
+## 2.1.0
+
+### Minor Changes
+
+- 3def87d: Add `createBlockfrostProvider`, and an optional `BLOCKFROST_API_URL` read by `Wrangler`. When it is set, layer 1 calls go to that URL, with or without `/api/v0`, carrying `BLOCKFROST_API_KEY` in the `project_id` header, as Iagon Insight requires. `getAdmin` takes the URL as an optional second argument. With the URL unset, both current forms of `BLOCKFROST_API_KEY` behave as before. When `BLOCKFROST_API_URL` is set, a `BLOCKFROST_API_KEY` that is itself a base URL is refused with an error, so a key carried in one host is never sent to another. A key in a known provider's format (Blockfrost, Iagon Insight or Nexus) is sent only to that provider's own host and is refused for any other `BLOCKFROST_API_URL`; a key of any other format is allowed to any host.
+
+### Patch Changes
+
+- 58792a0: Document that `BLOCKFROST_API_KEY`, and the project ID argument of `getAdmin`, may be the full base URL of a Blockfrost-compatible endpoint such as Demeter, and cover both forms with tests. A value starting with `http://` or `https://` is used as the base URL as given, and a plain project ID still goes to blockfrost.io.
+- ec9c6e7: Fix `HydraMonitor` throwing `TypeError: this._events.push is not a function` on the next message after its last event listener was removed, including the temporary listeners added by `waitForStatus` and the message waits. The recent-message buffer no longer shares a field name with the event emitter's listener table, so `recentEvents` keeps its contents.
+- 00dc1a3: Set `utxoCostPerByte` and both `executionUnitPrices` values to 0 in the preprod head ledger parameters, matching the mainnet and offline configs, so outputs inside the head carry no minimum ada and a transaction that burns a token held in a token-only output is value-conserved. The preprod end-to-end guide now states this requirement.
+- 95cea21: Declare the Apache-2.0 license in package.json and include the LICENSE file in the published tarball.
+- 8c1029b: Raise the declared `ws` range to `^8.23.0`, so consumers resolve a `ws` that excludes the versions affected by GHSA-37g9-w4hg-h9qr.
+
 ## 2.0.2
 
 ### Patch Changes
