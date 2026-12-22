@@ -47,28 +47,29 @@ Every entry below exists only to keep a transitive package above an advisory's v
 and every one is a caret range for that reason. Versions quoted as resolved are the ones in
 `package-lock.json`.
 
-### `brace-expansion@1` and `brace-expansion@2`
+### `brace-expansion@2`
 
-`brace-expansion@1` is `^1.1.21` and `brace-expansion@2` is `^2.1.7`. Both are the patched releases
-for GHSA-q2hr-2g5m-vwhr (quadratic-time expansion of the `{a},b}` rewrite, a CPU denial of service),
-vulnerable `< 1.1.21` and `>= 2.0.0, < 2.1.7`. The earlier floors were `^1.1.16` and `^2.1.4`, set
-against GHSA-3jxr-9vmj-r5cp and GHSA-rgw5-rvv9-x895 (both denial of service in the same package),
-then `^1.1.18` against GHSA-rgw5-rvv9-x895. GHSA-6j4f-fj2g-mc7p (`1.1.19`, `2.1.5`) and
-GHSA-qhr7-859c-m2p7 (`1.1.20`, `2.1.6`) are also covered by the current floors.
+`^2.1.7`. Patched release for GHSA-q2hr-2g5m-vwhr (quadratic-time expansion of the `{a},b}` rewrite,
+a CPU denial of service), vulnerable `>= 2.0.0, < 2.1.7`. The earlier floor was `^2.1.4`, set
+against GHSA-3jxr-9vmj-r5cp and GHSA-rgw5-rvv9-x895 (both denial of service in the same package).
+GHSA-6j4f-fj2g-mc7p (`2.1.5`) and GHSA-qhr7-859c-m2p7 (`2.1.6`) are also covered by the current
+floor.
 
-Both copies are development-only. The 2.x copy (resolved `2.1.7`) comes from `minimatch` 9.0.9,
-which `glob` 10.5.0 and `typedoc` use; `glob` is reached through `sucrase`, a dependency of
-`tailwindcss`, and `typedoc` is reached directly and through `typedoc-plugin-markdown`. The 1.x copy
-(resolved `1.1.21`) comes from `minimatch` 3.1.5 under `glob` 7.2.3, `rimraf` 2.7.1 and
-`ts-node-dev`. `minimatch` 9.0.9 declares `brace-expansion@^2.0.2` and 3.1.5 declares `^1.1.7`; both
-are the latest releases of their lines, and both ranges admit vulnerable versions, so the override
-is what holds the floors. It can be removed once the `minimatch` copies that request
-`brace-expansion` declare floors at or above `1.1.21` and `2.1.7`, or those copies leave the tree.
+The only copy (resolved `2.1.7`) is development-only. It comes from `minimatch` 9.0.9, which
+`typedoc` 0.28.17 requests at `^9.0.5`. `minimatch` 9.0.9 declares `brace-expansion@^2.0.2`, the
+latest release of its line, and that range admits vulnerable versions, so the override is what holds
+the floor. It can be removed once the `minimatch` copy that requests `brace-expansion` declares a
+floor at or above `2.1.7`, or that copy leaves the tree.
+
+The `brace-expansion@1` entry was removed when the `minimatch` 3.1.5 copy left the tree. `minimatch`
+3.1.5, `glob` 7.2.3 and `rimraf` 2.7.1 came from `ts-node-dev`, now removed as unused. `glob` 10.5.0
+came from `sucrase` 3.35.0, a dependency of `tailwindcss`; `sucrase` 3.35.1 depends on `tinyglobby`
+instead.
 
 It affects only this repository's own installs and does not reach consumers of the published
-`@lerna-labs/hydra-sdk`. Neither published package declares `brace-expansion`, and both copies are
-development-only, so a consumer's install does not contain them; hydra-sdk #95, which tracks
-consumer exposure, does not cover them.
+`@lerna-labs/hydra-sdk`. Neither published package declares `brace-expansion`, and the copy is
+development-only, so a consumer's install does not contain it; hydra-sdk #95, which tracks consumer
+exposure, does not cover it.
 
 ### `ip-address`
 
