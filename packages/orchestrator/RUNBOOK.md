@@ -126,9 +126,13 @@ Two things need to land at `adminAddress`:
 
 ## 8. Verify funding landed
 
+`BLOCKFROST_API_KEY` holds either a project id or a full Blockfrost-compatible base URL. A base URL already carries the key, so call it directly and never send it as a header:
+
 ```bash
-curl -s -H "project_id: $BLOCKFROST_PROJECT_ID" \
-  https://cardano-preprod.blockfrost.io/api/v0/addresses/<adminAddress>/utxos | jq
+case "$BLOCKFROST_API_KEY" in
+  http*) curl -s "${BLOCKFROST_API_KEY%/}/addresses/<adminAddress>/utxos" | jq ;;
+  *) curl -s -H "project_id: $BLOCKFROST_API_KEY" https://cardano-preprod.blockfrost.io/api/v0/addresses/<adminAddress>/utxos | jq ;;
+esac
 ```
 
 Confirm both base currency and tokens are present before handing off to the middleware — an incomplete UTxO set will trip up `commit`.

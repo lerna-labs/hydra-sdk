@@ -325,6 +325,37 @@ describe('HydraMonitor', () => {
       expect(monitor.recentEvents.length).toBeGreaterThan(0);
       expect(typeof monitor.recentEvents[0].timestamp).toBe('number');
     });
+
+    it('keeps the buffer after the last listener is removed', async () => {
+      await monitor.start();
+      const snapshot = [...monitor.recentEvents];
+      const listener = () => {};
+      monitor.on('message', listener);
+      monitor.off('message', listener);
+      expect(monitor.listenerCount('message')).toBe(0);
+
+      emitWsMessage({ tag: 'TxValid', transaction: { cborHex: 'tx0' } });
+      emitWsMessage({ tag: 'TxValid', transaction: { cborHex: 'tx1' } });
+
+      const events = monitor.recentEvents;
+      expect(Array.isArray(events)).toBe(true);
+      expect(events.length).toBe(snapshot.length + 2);
+      expect(events.slice(0, snapshot.length)).toEqual(snapshot);
+      expect(events.slice(-2).map((e) => (e.message as any).transaction.cborHex)).toEqual(['tx0', 'tx1']);
+    });
+
+    it('keeps the buffer after removeAllListeners()', async () => {
+      await monitor.start();
+      emitWsMessage({ tag: 'TxValid', transaction: { cborHex: 'tx0' } });
+      const before = monitor.recentEvents.length;
+
+      monitor.removeAllListeners();
+      emitWsMessage({ tag: 'TxValid', transaction: { cborHex: 'tx1' } });
+
+      const events = monitor.recentEvents;
+      expect(events.length).toBe(before + 1);
+      expect(events.map((e) => (e.message as any).transaction?.cborHex).slice(-2)).toEqual(['tx0', 'tx1']);
+    });
   });
 
   // ── Error Routing ──────────────────────────────────────────────────

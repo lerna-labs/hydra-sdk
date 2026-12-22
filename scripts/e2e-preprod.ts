@@ -15,9 +15,10 @@
  * See docs/e2e-preprod.md.
  */
 import sodium from 'libsodium-wrappers-sumo';
-import { BlockfrostProvider, MeshTxBuilder } from '@meshsdk/core';
+import { MeshTxBuilder } from '@meshsdk/core';
 import { HydraHttpClient } from '../packages/core/src/hydra/hydra-http-client.js';
 import { HydraMonitor } from '../packages/core/src/hydra/hydra-monitor.js';
+import { createBlockfrostProvider } from '../packages/core/src/mesh/blockfrost-provider.js';
 import { getAdmin } from '../packages/core/src/mesh/get-admin.js';
 import { Wrangler } from '../packages/core/src/wrangler.js';
 
@@ -41,7 +42,7 @@ async function main() {
   log('Setup: admin wallet + monitor + http client');
   const admin = await getAdmin(BF);
   const adminAddr = admin.addresses.enterpriseAddressBech32 as string;
-  const bf = new BlockfrostProvider(BF);
+  const bf = createBlockfrostProvider();
   info(`admin address: ${adminAddr}`);
 
   const monitor = new HydraMonitor({ wsUrl: WS_URL, reconnect: { enabled: false } });

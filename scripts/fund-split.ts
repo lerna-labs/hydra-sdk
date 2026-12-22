@@ -13,7 +13,8 @@
  *   SPLIT_LOVELACE=10000000 npx tsx scripts/fund-split.ts
  */
 import sodium from 'libsodium-wrappers-sumo';
-import { BlockfrostProvider, MeshTxBuilder } from '@meshsdk/core';
+import { MeshTxBuilder } from '@meshsdk/core';
+import { createBlockfrostProvider } from '../packages/core/src/mesh/blockfrost-provider.js';
 import { getAdmin } from '../packages/core/src/mesh/get-admin.js';
 
 const BF = process.env.BLOCKFROST_API_KEY ?? '';
@@ -31,7 +32,7 @@ async function main() {
   const addr = admin.addresses.enterpriseAddressBech32 as string;
   // Query the funded enterprise address directly — MeshWallet.getUtxos() looks at
   // its own derived address set, which need not match the enterprise address.
-  const bf = new BlockfrostProvider(BF);
+  const bf = createBlockfrostProvider();
   const utxos = await bf.fetchAddressUTxOs(addr);
   console.log('admin address:', addr);
   console.log('L1 UTxOs:', utxos.map((u) => `${u.input.txHash}#${u.input.outputIndex}=${lovelaceOf(u)}`));

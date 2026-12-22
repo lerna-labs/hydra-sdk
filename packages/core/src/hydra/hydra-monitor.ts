@@ -50,7 +50,7 @@ export class HydraMonitor extends EventEmitter {
   private _headStatus: HydraStatus = 'IDLE';
   private _previousStatus: HydraStatus = 'IDLE';
   private _headId: string | null = null;
-  private _events: TimestampedEvent[] = [];
+  private _eventBuffer: TimestampedEvent[] = [];
   private _stopped = true;
   private _reconnecting = false;
 
@@ -153,7 +153,7 @@ export class HydraMonitor extends EventEmitter {
 
   /** The last N events (configurable via eventBufferSize). Most recent last. */
   get recentEvents(): readonly TimestampedEvent[] {
-    return this._events;
+    return this._eventBuffer;
   }
 
   /**
@@ -208,9 +208,9 @@ export class HydraMonitor extends EventEmitter {
 
   private onMessage(msg: HydraWsMessage): void {
     // Ring buffer
-    this._events.push({ timestamp: Date.now(), message: msg });
-    if (this._events.length > this.eventBufferSize) {
-      this._events.shift();
+    this._eventBuffer.push({ timestamp: Date.now(), message: msg });
+    if (this._eventBuffer.length > this.eventBufferSize) {
+      this._eventBuffer.shift();
     }
 
     // Forward to listeners

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { BlockfrostProvider, MeshWallet } from '@meshsdk/core';
+import { MeshWallet } from '@meshsdk/core';
 import { optionalEnv } from '../config.js';
+import { createBlockfrostProvider } from './blockfrost-provider.js';
 
 /**
  * Create and initialize a MeshWallet for the Hydra head admin.
@@ -8,13 +9,19 @@ import { optionalEnv } from '../config.js';
  * Reads the Cardano signing key from `HYDRA_ADMIN_KEY_FILE` (preferred)
  * or falls back to `HYDRA_ADMIN_CARDANO_PK`. Network is selected via `HYDRA_NETWORK`.
  *
- * @param blockfrostProjectId - Optional Blockfrost project ID. When provided, the wallet
+ * @param blockfrostProjectId - Optional Blockfrost project ID, or the full base URL of a
+ *   Blockfrost-compatible endpoint (a value starting with `http`). When provided, the wallet
  *   is configured with a Blockfrost fetcher and submitter for L1 operations (e.g. preparing
  *   the Hydra head, querying UTxOs, submitting commit transactions).
+ * @param blockfrostApiUrl - Optional base URL of a Blockfrost-compatible endpoint (with or without `/api/v0`).
+ *   When set, requests go to it with `blockfrostProjectId` sent as the `project_id` header; the key may be
+ *   omitted. When `blockfrostProjectId` is passed without a URL, `BLOCKFROST_API_URL` is used if set; with no
+ *   arguments no Blockfrost provider is built, whatever the environment holds. `getAdmin(undefined, url)` sends
+ *   `BLOCKFROST_API_KEY` from the environment as the header when it is set.
  * @returns An initialized MeshWallet ready for signing transactions.
  * @throws If no signing key is available or the wallet fails to initialize.
  */
-export async function getAdmin(blockfrostProjectId?: string): Promise<MeshWallet> {
+export async function getAdmin(blockfrostProjectId?: string, blockfrostApiUrl?: string): Promise<MeshWallet> {
   let keyCborHex: string | null = null;
 
   // Preferred: read the instance's cardano.sk file directly (no secrets in .env)
@@ -51,8 +58,8 @@ export async function getAdmin(blockfrostProjectId?: string): Promise<MeshWallet
     },
   };
 
-  if (blockfrostProjectId) {
-    const blockfrost = new BlockfrostProvider(blockfrostProjectId);
+  if (blockfrostProjectId || blockfrostApiUrl) {
+    const blockfrost = createBlockfrostProvider({ apiKey: blockfrostProjectId, apiUrl: blockfrostApiUrl });
     walletOptions.fetcher = blockfrost;
     walletOptions.submitter = blockfrost;
   }
